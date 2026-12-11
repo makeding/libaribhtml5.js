@@ -97,6 +97,7 @@ export {
   resolveRomSoundUrl,
 } from './runtime/romsound.ts'
 export {
+  createRuntimeBootstrap,
   prefixBroadcastRootAttributes,
   prepareBroadcastHtml,
   prepareBroadcastStylesheet,
