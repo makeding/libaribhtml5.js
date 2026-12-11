@@ -1,26 +1,8 @@
-import sound0 from './romsound/0.mp3'
-import sound1 from './romsound/1.mp3'
-import sound2 from './romsound/2.mp3'
-import sound3 from './romsound/3.mp3'
-import sound4 from './romsound/4.mp3'
-import sound5 from './romsound/5.mp3'
-import sound6 from './romsound/6.mp3'
-import sound7 from './romsound/7.mp3'
-import sound8 from './romsound/8.mp3'
-import sound9 from './romsound/9.mp3'
-import sound10 from './romsound/10.mp3'
-import sound11 from './romsound/11.mp3'
-import sound12 from './romsound/12.mp3'
-import sound13 from './romsound/13.mp3'
+import { playRomSoundAsync, resolveRomSoundUrl } from 'libaribromsound'
 import { deferRomSoundMarkup } from './romsound-markup'
 import { shouldSuppressRomSoundPlayback } from './platform'
 
 export { deferRomSoundMarkup } from './romsound-markup'
-
-const romsoundData = [
-  sound0, sound1, sound2, sound3, sound4, sound5, sound6,
-  sound7, sound8, sound9, sound10, sound11, sound12, sound13,
-]
 
 type RuntimeWindow = Window & typeof globalThis & Record<string, unknown>
 
@@ -31,11 +13,7 @@ function romSoundId(value: unknown): number | null {
   return Number.isInteger(id) ? id : null
 }
 
-export function resolveRomSoundUrl(value: unknown): string | null {
-  const id = romSoundId(value)
-  const data = id === null ? null : romsoundData[id]
-  return data ?? null
-}
+export { resolveRomSoundUrl } from 'libaribromsound'
 
 export function installRomSoundProtocol(target: RuntimeWindow): void {
   if (target.__ARIB_HTML5_ROMSOUND__) return
@@ -45,6 +23,8 @@ export function installRomSoundProtocol(target: RuntimeWindow): void {
   const elementPrototype = target.Element?.prototype
   if (!mediaPrototype || !elementPrototype) return
   const suppressPlayback = shouldSuppressRomSoundPlayback(target.navigator)
+  let audioContext: AudioContext | undefined
+  const sources = new WeakMap<HTMLMediaElement, AudioBufferSourceNode>()
 
   const resolve = (value: unknown) => resolveRomSoundUrl(value) ?? String(value)
   const isMediaSource = (element: unknown): element is HTMLMediaElement | HTMLSourceElement =>
@@ -137,13 +117,34 @@ export function installRomSoundProtocol(target: RuntimeWindow): void {
   patchSourceProperty(target.HTMLSourceElement?.prototype)
 
   const play = mediaPrototype.play
+  const pause = mediaPrototype.pause
+  mediaPrototype.pause = function(): void {
+    const source = sources.get(this)
+    if (source) {
+      sources.delete(this)
+      source.stop()
+      return
+    }
+    pause.call(this)
+  }
   mediaPrototype.play = function(): Promise<void> {
     const directSource = getMarker(this) ?? getAttribute.call(this, 'src')
     const resolved = resolveRomSoundUrl(directSource)
     if (suppressPlayback) {
       const childSource = this.querySelector?.(`source[${markerName}]`)
       const childResolved = childSource ? resolveRomSoundUrl(getMarker(childSource)) : null
-      if (resolved || childResolved) return Promise.resolve()
+      if (resolved || childResolved) {
+        const id = romSoundId(resolved ? directSource : getMarker(childSource!))!
+        audioContext ??= new target.AudioContext()
+        const context = audioContext
+        const resume = context.state === 'suspended' ? context.resume() : Promise.resolve()
+        return resume.then(() => playRomSoundAsync(id, context.destination, source => {
+          const previous = sources.get(this)
+          if (previous) previous.stop()
+          sources.set(this, source)
+          source.onended = () => { if (sources.get(this) === source) sources.delete(this) }
+        }))
+      }
     }
     if (resolved) mediaSource?.set?.call(this, resolved)
     return play.call(this)

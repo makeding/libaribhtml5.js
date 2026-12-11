@@ -7,6 +7,10 @@ settings:
 importers:
 
   .:
+    dependencies:
+      libaribromsound:
+        specifier: 0.1.0
+        version: 0.1.0
     devDependencies:
       typescript:
         specifier: ^5.8.0
@@ -333,6 +337,9 @@ packages:
     engines: {node: ^8.16.0 || ^10.6.0 || >=11.0.0}
     os: [darwin]
 
+  libaribromsound@0.1.0:
+    resolution: {integrity: sha512-A//x7SgtQpR696iR9UyDV8/fpa/0+TI5S2iIRUfvV+ivBvJRUj7oQ1XmYK4YqALo5wz/TWB9lpiN5NqtA9MIhg==}
+
   nanoid@3.3.16:
     resolution: {integrity: sha512-bzlKTyNJ7+LdGIIwy8ijFpIqEQIvafahV7eYykJ8Cvh42EdJeODoJ6gUJXpQJvej1BddH8OqTXZNE/KfbWAu8Q==}
     engines: {node: ^10 || ^12 || ^13.7 || ^14 || >=15.0.1}
@@ -599,6 +606,8 @@ snapshots:
 
   fsevents@2.3.3:
     optional: true
+
+  libaribromsound@0.1.0: {}
 
   nanoid@3.3.16: {}
 

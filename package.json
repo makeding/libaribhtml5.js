@@ -67,5 +67,8 @@
   "devDependencies": {
     "typescript": "^5.8.0",
     "vite": "^7.0.0"
+  },
+  "dependencies": {
+    "libaribromsound": "0.1.0"
   }
 }

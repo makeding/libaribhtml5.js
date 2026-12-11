@@ -249,7 +249,7 @@ export class RuntimeApplicationController {
   private allowedNavigationUrl(value: unknown): URL | null {
     try {
       const url = this.resolveRuntimeUrl(value)
-      if (!/^https?:$/.test(url.protocol)) return null
+      if (!/^(https?|broadcast):$/.test(url.protocol)) return null
       if (url.origin !== this.target.location.origin && !this.allowExternalNetwork) return null
       return this.boundary.evaluate(url).withinBoundary ? url : null
     } catch {

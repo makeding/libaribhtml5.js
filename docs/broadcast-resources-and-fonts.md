@@ -2,6 +2,9 @@
 
 ## URL namespace
 
+Native receiver hosts can expose the broadcast namespace with the
+`broadcast://` scheme using their in-memory resource store.
+
 `AribReceiverHost` mounts receiver paths below `/data-broadcast/` by default:
 
 ```ts

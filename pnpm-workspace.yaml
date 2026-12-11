@@ -2,3 +2,6 @@ packages: []
 
 allowBuilds:
   esbuild: true
+
+minimumReleaseAgeExclude:
+  - libaribromsound@0.1.0

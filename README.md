@@ -73,10 +73,9 @@ pnpm build:sdk
 `dist/sdk/arib-vfs-sw.js` が生成されます。`window.ARIBHTML5` からは
 `AribReceiverHost`、`ServiceWorkerBroadcastVfs`、`installRuntime` を利用できます。
 
-受信機の内蔵音は `src/runtime/romsound/` 以下で個別の MP3 ファイルとして管理され、
-SDK のビルド時にデータ URL として単一の JavaScript バンドルへ埋め込まれます。
-iOS/iPadOS では、短い内蔵音の再生によって主映像の Media Session が切り替わるのを
-防ぐため、`romsound://` の再生処理は音を出さずに成功を返します。
+受信機の内蔵音は `libaribromsound` から提供され、SDK のビルド時に埋め込まれます。
+iOS/iPadOS では別のメディア要素を作らず Web Audio で再生します。
+Safari では音声の開始にユーザー操作が必要な場合があります。
 
 プレーヤーへ組み込む際のメディアスロット、アダプター、レイヤー構成、
 ライフサイクル、字幕連携については、
@@ -158,11 +157,9 @@ This command produces `dist/sdk/libaribhtml5.js` and
 `window.ARIBHTML5` object exposes `AribReceiverHost`,
 `ServiceWorkerBroadcastVfs`, and `installRuntime`.
 
-Built-in receiver sounds are stored as individual MP3 files under
-`src/runtime/romsound/`. The SDK build inlines them as data URLs in the
-JavaScript bundle. On iOS and iPadOS, `romsound://` requests succeed without
-playing audio, preventing a short receiver sound from taking over the main
-video's Media Session.
+Built-in receiver sounds are supplied by `libaribromsound` and inlined into the
+SDK bundle. On iOS and iPadOS they use Web Audio so they do not create a
+separate media element. Safari may require a user gesture to unlock audio.
 
 The [common media-plane integration guide](docs/media-plane-integration.md)
 covers media slots, adapters, layering, lifecycle management, and caption

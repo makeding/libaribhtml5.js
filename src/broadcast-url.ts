@@ -5,8 +5,8 @@ export function normalizeBroadcastBaseUrl(
   documentUrl: string | URL,
 ): URL {
   const base = new URL(value ?? DEFAULT_BROADCAST_BASE_PATH, documentUrl)
-  if (!/^https?:$/.test(base.protocol)) {
-    throw new TypeError(`Broadcast base URL must use HTTP(S): ${base.href}`)
+  if (!/^(https?|broadcast):$/.test(base.protocol)) {
+    throw new TypeError(`Unsupported broadcast base URL: ${base.href}`)
   }
   if (!base.pathname.endsWith('/')) base.pathname += '/'
   base.search = ''
@@ -43,7 +43,7 @@ export function resolveBroadcastUrl(
   broadcastRoot: URL = base,
 ): URL {
   const resolved = new URL(value, base)
-  if (resolved.origin !== base.origin || !/^https?:$/.test(resolved.protocol)) return resolved
+  if (resolved.origin !== base.origin || resolved.protocol !== base.protocol || resolved.host !== base.host) return resolved
   if (!resolved.pathname.startsWith(base.pathname)) {
     const requestedPath = resolved.pathname.replace(/^\/+/, '')
     const mountPath = broadcastRoot.pathname.startsWith(base.pathname)

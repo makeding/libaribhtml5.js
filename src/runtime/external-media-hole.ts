@@ -245,8 +245,14 @@ export class ExternalMediaHoleController {
   }
 
   private clearBackground(element: HTMLElement): void {
-    element.style.setProperty('background-color', 'transparent', 'important')
-    element.style.setProperty('background-image', 'none', 'important')
+    if (element.style.getPropertyValue('background-color') !== 'transparent' ||
+        element.style.getPropertyPriority('background-color') !== 'important') {
+      element.style.setProperty('background-color', 'transparent', 'important')
+    }
+    if (element.style.getPropertyValue('background-image') !== 'none' ||
+        element.style.getPropertyPriority('background-image') !== 'important') {
+      element.style.setProperty('background-image', 'none', 'important')
+    }
   }
 
   private restoreBackgrounds(): void {
