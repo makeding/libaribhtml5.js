@@ -4,6 +4,7 @@ import {
   type RuntimeWindow,
 } from './runtime/install'
 import { makeIframePointerTransparent } from './iframe-input'
+import { streamEventKey } from './runtime/stream-event'
 import { cloneProgramInfo, type ProgramInfo } from './program-info'
 import type { ReceiverSystemInformationOverrides } from './runtime/system-information'
 import type { ReceiverCapabilitiesOptions } from './runtime/capabilities'
@@ -121,6 +122,7 @@ export class AribReceiverHost {
   private video: HTMLVideoElement | null = null
   private mediaPlaneEnabled = false
   private applicationExited = false
+  private readonly currentStreamEvents = new Map<string, RuntimeEvent>()
   private destroyed = false
 
   constructor(options: AribReceiverHostOptions) {
@@ -442,6 +444,18 @@ export class AribReceiverHost {
     this.runtimeSession.emitStreamEvent(value)
   }
 
+  /** Keep the current immediate EMT for this service, including before AUTOSTART. */
+  setCurrentStreamEvent(value: RuntimeEvent): void {
+    this.assertAlive()
+    this.currentStreamEvents.set(streamEventKey(value), value)
+    this.runtimeSession.postToRuntime('current-stream-event', { value })
+  }
+
+  clearCurrentStreamEvents(): void {
+    this.currentStreamEvents.clear()
+    this.runtimeSession.postToRuntime('clear-current-stream-events')
+  }
+
   destroy(): void {
     if (this.destroyed) return
     this.destroyed = true
@@ -516,6 +530,9 @@ export class AribReceiverHost {
         inputActive: this.viewerParticipation.presentation.inputActive,
         programInfo: this.programInfo,
       }, () => this.onUrlChange?.(String(message.url ?? '')))
+      for (const value of this.currentStreamEvents.values()) {
+        this.runtimeSession.postToRuntime('current-stream-event', { value })
+      }
       this.onStatus?.('ランタイム導入済み')
       this.onLifecycle?.({
         type: 'installed',

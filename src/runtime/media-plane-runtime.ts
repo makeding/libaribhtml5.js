@@ -20,6 +20,8 @@ const mediaObjectSelector =
   '[data-arib-object="video/x-arib2-broadcast"], ' +
   'object[type="video/x-arib2-broadcast"]'
 
+const canvasSampleAttribute = 'data-augma-stage-sample'
+
 const mediaAnimationEvents = [
   'animationstart',
   'animationend',
@@ -177,27 +179,29 @@ export class RuntimeMediaPlaneController {
       'important',
     )
     if (this.applicationCanvasStyle !== null) return
-    // Keep the transparency override in a runtime-owned stylesheet instead of
-    // overwriting application inline styles. Disabling this sheet therefore
-    // exposes the current application background, including later class/style
-    // changes, without retaining a stale startup snapshot.
+    // :where keeps the original selector specificity while permitting a
+    // background sample without invalidating the entire stylesheet.
     const style = this.target.document.createElement('style')
-    style.textContent = 'html, body { background: transparent !important; }'
+    style.textContent = `html:where(:not([${canvasSampleAttribute}])), ` +
+      `body:where(:not([${canvasSampleAttribute}])) { background: transparent !important; }`
     style.media = 'all'
     ;(this.target.document.head ?? this.target.document.documentElement).append(style)
     this.applicationCanvasStyle = style
   }
 
   private withApplicationCanvasBackgrounds<T>(callback: () => T): T {
-    const style = this.applicationCanvasStyle
-    if (style === null) return callback()
+    if (this.applicationCanvasStyle === null) return callback()
+    const root = this.target.document.documentElement
+    const body = this.target.document.body
     // Own writes must not make the observer schedule an endless resampling loop.
     this.mutationObserver?.disconnect()
-    style.media = 'not all'
+    root.setAttribute(canvasSampleAttribute, '')
+    body?.setAttribute(canvasSampleAttribute, '')
     try {
       return callback()
     } finally {
-      style.media = 'all'
+      root.removeAttribute(canvasSampleAttribute)
+      body?.removeAttribute(canvasSampleAttribute)
       this.observeDocumentMutations()
     }
   }

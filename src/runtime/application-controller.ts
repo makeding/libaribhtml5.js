@@ -30,6 +30,7 @@ type RuntimeApplicationControllerOptions = {
 /** Owns the application-manager, permission-boundary, and navigation state. */
 export class RuntimeApplicationController {
   private readonly target: RuntimeWindow
+  private readonly broadcastBaseUrl: URL
   private readonly resolveRuntimeUrl: (value: unknown) => URL
   private readonly allowExternalNetwork: boolean
   private readonly postRuntime: (
@@ -72,6 +73,7 @@ export class RuntimeApplicationController {
 
   constructor(options: RuntimeApplicationControllerOptions) {
     this.target = options.target
+    this.broadcastBaseUrl = new URL(options.broadcastBaseUrl, this.target.location.href)
     this.resolveRuntimeUrl = options.resolveRuntimeUrl
     this.allowExternalNetwork = options.allowExternalNetwork
     this.postRuntime = options.postRuntime
@@ -203,6 +205,21 @@ export class RuntimeApplicationController {
       if (!resolved) {
         this.reportBlockedNavigation(url)
         return false
+      }
+      if (resolved.protocol === 'broadcast:') {
+        const base = this.broadcastBaseUrl.href
+        const path = resolved.href.startsWith(base) ? `/${resolved.href.slice(base.length)}` : ''
+        const receiver = this.target.navigator as Navigator & {
+          receiverDevice: { getSystemInformation: () => { baseurl: string } }
+        }
+        const storedBase = typeof nhksh.readUreg === 'function' ? nhksh.readUreg(62) : ''
+        const appBase = typeof storedBase === 'string' && storedBase.startsWith('http')
+          ? storedBase : receiver.receiverDevice.getSystemInformation().baseurl
+        if (!/^\/sh[48]\//.test(path) || new URL(`${appBase.slice(0, -1)}${path}`).href !== resolved.href) {
+          this.reportBlockedNavigation(url)
+          return false
+        }
+        return navigate.call(nhksh, path, ...args)
       }
       return navigate.call(nhksh, resolved.href, ...args)
     }

@@ -33,6 +33,7 @@ import {
 import {
   runtimeEventMatchesSelector,
   sameRuntimeEventSelector,
+  streamEventKey,
   type RuntimeEvent,
   type RuntimeEventSelector,
 } from './stream-event'
@@ -217,6 +218,7 @@ function installRuntimeImplementation(target: RuntimeWindow, options: RuntimeOpt
     selector: RuntimeEventSelector
     callback: (event: RuntimeEvent) => void
   }>()
+  const currentStreamEvents = new Map<string, RuntimeEvent>()
   const eventIdListeners = new Set<() => void>()
   type CacheEventListener = BroadcastResourceCacheListener
   const resourceCache = createBroadcastResourceCache(
@@ -275,8 +277,15 @@ function installRuntimeImplementation(target: RuntimeWindow, options: RuntimeOpt
       }
       return
     }
-    if (event.data.event === 'stream-event') {
+    if (event.data.event === 'clear-current-stream-events') {
+      currentStreamEvents.clear()
+      return
+    }
+    if (event.data.event === 'stream-event' || event.data.event === 'current-stream-event') {
       const value = event.data.value as RuntimeEvent
+      if (event.data.event === 'current-stream-event') {
+        currentStreamEvents.set(streamEventKey(value), value)
+      }
       for (const listener of [...listeners]) {
         if (runtimeEventMatchesSelector(value, listener.selector)) listener.callback(value)
       }
@@ -341,7 +350,15 @@ function installRuntimeImplementation(target: RuntimeWindow, options: RuntimeOpt
       ) => {
         requirePermission(ARIB_PERMISSION_BITS.broadcastResources)
         if (typeof callback !== 'function') return false
-        listeners.add({ selector, callback })
+        const registration = { selector, callback }
+        listeners.add(registration)
+        // Applications often subscribe after asynchronous initialization and resource reads.
+        for (const [key, value] of currentStreamEvents) {
+          if (!runtimeEventMatchesSelector(value, selector)) continue
+          target.queueMicrotask(() => {
+            if (listeners.has(registration) && currentStreamEvents.get(key) === value) callback(value)
+          })
+        }
         return true
       },
       removeGeneralEventMessageListener: (

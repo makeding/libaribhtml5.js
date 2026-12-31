@@ -313,7 +313,7 @@ async function runRuntimeMediaPlaneControllerContract(RuntimeMediaPlaneControlle
       'external canvas preparation must not overwrite application body styles',
     )
     const canvasStyle = scene.document.head.children.find(element => element.tagName === 'STYLE')
-    assert.equal(canvasStyle?.textContent, 'html, body { background: transparent !important; }')
+    assert.equal(canvasStyle?.textContent, 'html:where(:not([data-augma-stage-sample])), body:where(:not([data-augma-stage-sample])) { background: transparent !important; }')
     assert.equal(canvasStyle?.media, 'all')
 
     scene.target.flushAnimationFrames(16)

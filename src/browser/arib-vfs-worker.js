@@ -151,6 +151,14 @@ function wake(path, resource) {
     waiters.delete(path)
     for (const resolve of exact) resolve({ path, resource })
   }
+  // Directory subscriptions are keyed with the trailing slash, unlike files.
+  for (let i = path.indexOf('/'); i >= 0; i = path.indexOf('/', i + 1)) {
+    const directory = path.slice(0, i + 1)
+    const pending = waiters.get(directory)
+    if (!pending) continue
+    waiters.delete(directory)
+    for (const resolve of pending) resolve({ path, resource })
+  }
   if (!uniqueBasenameFallback) return
   for (const [requestedPath, pending] of [...waiters]) {
     const fallback = uniqueBasenameMatch(requestedPath)
@@ -163,6 +171,11 @@ function wake(path, resource) {
 }
 
 function waitFor(path, timeout = 30000) {
+  if (path.endsWith('/')) {
+    for (const [candidate, resource] of resources) {
+      if (candidate.startsWith(path)) return Promise.resolve({ path: candidate, resource })
+    }
+  }
   const current = resources.get(path)
   if (current) return Promise.resolve({ path, resource: current })
   const fallback = uniqueBasenameMatch(path)
@@ -188,8 +201,10 @@ async function hasAvailableResource(value) {
 async function serve(request) {
   const path = normalizePath(request.url)
   if (!path) return new Response('Bad broadcast path', { status: 400 })
-  const resolved = await waitFor(path)
+  const directory = new URL(request.url).pathname.endsWith('/')
+  const resolved = await waitFor(directory ? path + '/' : path)
   if (!resolved) return new Response('Broadcast resource is not available', { status: 404 })
+  if (directory) return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } })
   if (resolved.path !== path) {
     return Response.redirect(new URL(`${VFS_PREFIX}${resolved.path}`, self.location.origin), 302)
   }

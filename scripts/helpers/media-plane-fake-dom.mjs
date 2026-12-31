@@ -109,6 +109,14 @@ export class FakeElement {
     return this.attributes.has(name)
   }
 
+  setAttribute(name) {
+    this.attributes.add(name)
+  }
+
+  removeAttribute(name) {
+    this.attributes.delete(name)
+  }
+
   getBoundingClientRect() {
     return this.box
   }

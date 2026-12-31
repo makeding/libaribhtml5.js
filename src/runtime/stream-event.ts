@@ -20,6 +20,11 @@ export type RuntimeEventSelector = {
   message_version?: number
 }
 
+// A new version supersedes the previous value of the same service-scoped EMT message.
+export function streamEventKey(event: RuntimeEvent): string {
+  return `${event.source.event_message_tag}:${event.message_group_id}:${event.message_id}`
+}
+
 export function runtimeEventMatchesSelector(
   event: RuntimeEvent,
   selector: RuntimeEventSelector,

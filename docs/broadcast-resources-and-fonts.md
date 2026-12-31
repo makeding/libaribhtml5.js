@@ -85,6 +85,16 @@ maps root-relative CSS resources into the same namespace.
 
 ## Stored-resource lifecycle
 
+The broadcast VFS treats a trailing slash as a carousel directory. A directory
+request waits for a stored member under that exact prefix and returns no file
+body. Individual files still wait for their own complete payloads.
+
+For immediate EMT messages deduplicated by the demuxer, call
+`host.setCurrentStreamEvent(value)` and clear the snapshot with
+`host.clearCurrentStreamEvents()` when the service session resets. Each new
+document and late subscription receives the current matching messages. Use
+`emitStreamEvent()` for transient events that must not be replayed.
+
 `navigator.receiverDevice.cacheEvent.storeDataResource()` now waits for the
 complete response before dispatching `store_finished`. A failed response emits
 `store_failed`; `releaseDataResource()` aborts an in-flight request. Page exit
